@@ -38,7 +38,7 @@ final class KhazConfigRow extends ContainerObjectSelectionList.Entry<KhazConfigR
   }
 
   @Override
-  public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+  public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
     int labelX = getContentX();
     int labelY = getContentY() + 10;
     int controlY = getContentY() + 6;
@@ -53,8 +53,8 @@ final class KhazConfigRow extends ContainerObjectSelectionList.Entry<KhazConfigR
     graphics.enableScissor(labelX, getContentY(), controlX - 6, getContentBottom());
     graphics.text(Minecraft.getInstance().font, label, labelX, labelY, editable ? LABEL_COLOR : DISABLED_LABEL_COLOR);
     graphics.disableScissor();
-    control.widget().extractRenderState(graphics, mouseX, mouseY, partialTick);
-    resetButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    control.widget().extractRenderState(graphics);
+    resetButton.extractRenderState(graphics);
   }
 
   @Override
