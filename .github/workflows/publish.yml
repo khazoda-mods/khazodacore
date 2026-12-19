@@ -128,6 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix: ${{ fromJSON(needs.plan.outputs.uploads) }}
     steps:
       - uses: actions/checkout@v4
@@ -146,6 +147,7 @@ jobs:
         with:
           cache-read-only: false
       - name: Publish artifact
+        shell: bash
         env:
           PUBLISH_BUNDLE: ${{ github.workspace }}/bundle
           PUBLISH_SITE: ${{ matrix.site }}
@@ -154,7 +156,19 @@ jobs:
           PUBLISH_DRY_RUN: ${{ inputs.dry_run }}
           MODRINTH_TOKEN: ${{ !inputs.dry_run && matrix.site == 'modrinth' && secrets.MODRINTH_PUBLISH_TOKEN || '' }}
           CURSEFORGE_TOKEN: ${{ !inputs.dry_run && matrix.site == 'curseforge' && secrets.CURSEFORGE_PUBLISH_TOKEN || '' }}
-        run: bash ./gradlew -p gradle/mod-publishing publishMods --console plain
+        run: |
+          # Resolve the publisher's dependencies before any upload, retrying only rate limits.
+          for attempt in 1 2 3; do
+            if bash ./gradlew -p gradle/mod-publishing help --console plain 2>&1 | tee "$RUNNER_TEMP/publisher-preflight.log"; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eq 'Received status code 429|HTTP response code: 429|Too Many Requests' "$RUNNER_TEMP/publisher-preflight.log"; then
+              exit 1
+            fi
+            echo "Publisher dependencies rate-limited; retrying in $((attempt * 30)) seconds."
+            sleep "$((attempt * 30))"
+          done
+          bash ./gradlew -p gradle/mod-publishing publishMods --console plain
       - uses: actions/upload-artifact@v4
         if: inputs.dry_run
         with:
