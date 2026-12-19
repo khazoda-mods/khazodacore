@@ -39,7 +39,7 @@ if (!preview && token.getOrElse('').isBlank()) {
 }
 
 publishMods {
-    version.set(modVersion)
+    version.set(title)
     changelog.set(notes)
     type.set(ReleaseType.STABLE)
     dryRun.set(preview)
