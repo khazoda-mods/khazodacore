@@ -4,9 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       versions:
-        description: |-
-          Minecraft branches
-          (comma-separated or all)
+        description: Minecraft branches (csv / all)
         type: string
         required: true
       loader:
@@ -30,9 +28,7 @@ on:
         type: boolean
         default: false
       changelog:
-        description: |-
-          Optional release notes override
-          (defaults to PUBLISH_CHANGELOG.md)
+        description: Override changelog (leave blank to use PUBLISH_CHANGELOG.md)
         type: string
       dry_run:
         description: Dry run
