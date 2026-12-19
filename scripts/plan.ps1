@@ -9,8 +9,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (!$Modrinth -and !$CurseForge -and !$Maven) { throw 'Select at least one publishing destination.' }
+if ([string]::IsNullOrWhiteSpace($Changelog)) {
+    $changelogFile = Join-Path $PSScriptRoot '../PUBLISH_CHANGELOG.md'
+    if (Test-Path -LiteralPath $changelogFile -PathType Leaf) {
+        $Changelog = Get-Content -LiteralPath $changelogFile -Raw -Encoding utf8
+    }
+}
 if (($Modrinth -or $CurseForge) -and [string]::IsNullOrWhiteSpace($Changelog)) {
-    throw 'Enter a changelog for Modrinth or CurseForge.'
+    throw 'Enter a changelog or fill in PUBLISH_CHANGELOG.md for Modrinth/CurseForge.'
 }
 
 $available = @(Get-Content -LiteralPath $BranchList | ForEach-Object { ConvertFrom-Json $_ } |

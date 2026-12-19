@@ -15,12 +15,19 @@ def supportedVersions = metadata.getProperty('publish_game_versions', minecraftV
 def series = minecraftVersion.tokenize('.').take(2).join('.')
 def title = supportedVersions.size() > 1 ? "${modVersion.tokenize('+').first()}+${series}.x" : modVersion
 def notes = providers.environmentVariable('PUBLISH_CHANGELOG').getOrElse('')
+def changelogFile = file('../../PUBLISH_CHANGELOG.md')
+if (notes.isBlank() && changelogFile.isFile()) {
+    notes = changelogFile.getText('UTF-8')
+}
 def preview = providers.environmentVariable('PUBLISH_DRY_RUN').getOrElse('true') != 'false'
 def site = providers.environmentVariable('PUBLISH_SITE').get()
 def loader = providers.environmentVariable('PUBLISH_LOADER').get()
 
-if (notes.isBlank() || !['modrinth', 'curseforge'].contains(site) || !['fabric', 'neoforge'].contains(loader)) {
-    throw new GradleException('A changelog, valid site and valid loader are required.')
+if (notes.isBlank()) {
+    throw new GradleException('Enter a changelog or fill in PUBLISH_CHANGELOG.md for Modrinth/CurseForge.')
+}
+if (!['modrinth', 'curseforge'].contains(site) || !['fabric', 'neoforge'].contains(loader)) {
+    throw new GradleException('A valid site and loader are required.')
 }
 def jar = new File(bundle, "jars/$modId-$loader-${modVersion}.jar")
 if (!jar.isFile()) {

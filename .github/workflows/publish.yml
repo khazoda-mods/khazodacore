@@ -28,7 +28,7 @@ on:
         type: boolean
         default: false
       changelog:
-        description: Markdown release notes (required for Modrinth or CurseForge)
+        description: Optional release notes override (defaults to PUBLISH_CHANGELOG.md)
         type: string
       dry_run:
         description: Build and preview without uploading
