@@ -1,0 +1,244 @@
+name: Publish KhazodaCore
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Minecraft branches (comma-separated or all)
+        type: string
+        required: true
+      loader:
+        description: Mod loader
+        type: choice
+        default: both
+        options:
+          - both
+          - fabric
+          - neoforge
+      modrinth:
+        description: Publish to Modrinth
+        type: boolean
+        default: true
+      curseforge:
+        description: Publish to CurseForge
+        type: boolean
+        default: true
+      maven:
+        description: Publish to Khazoda Maven
+        type: boolean
+        default: false
+      changelog:
+        description: Markdown release notes (required for Modrinth or CurseForge)
+        type: string
+      dry_run:
+        description: Build and preview without uploading
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: khazodacore-publish
+  queue: max
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      uploads: ${{ steps.plan.outputs.uploads }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Resolve release branches
+        id: plan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSIONS: ${{ inputs.versions }}
+          RELEASE_LOADER: ${{ inputs.loader }}
+          PUBLISH_MODRINTH: ${{ inputs.modrinth }}
+          PUBLISH_CURSEFORGE: ${{ inputs.curseforge }}
+          PUBLISH_MAVEN: ${{ inputs.maven }}
+          RELEASE_CHANGELOG: ${{ inputs.changelog }}
+        run: |
+          gh api "repos/$env:GITHUB_REPOSITORY/branches" --paginate --jq '.[] | {name, sha: .commit.sha}' > branches.jsonl
+          if ($LASTEXITCODE) { throw 'Cannot list release branches.' }
+          ./scripts/plan.ps1 -BranchList branches.jsonl -Versions $env:RELEASE_VERSIONS -Loader $env:RELEASE_LOADER `
+            -Modrinth:($env:PUBLISH_MODRINTH -eq 'true') -CurseForge:($env:PUBLISH_CURSEFORGE -eq 'true') `
+            -Maven:($env:PUBLISH_MAVEN -eq 'true') -Changelog $env:RELEASE_CHANGELOG >> $env:GITHUB_OUTPUT
+
+  build:
+    name: Build ${{ matrix.branch }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.builds) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: publisher
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: source
+          persist-credentials: false
+      - name: Read Java version
+        id: java
+        run: sed -n 's/^java_version=/version=/p' source/gradle.properties >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.java.outputs.version }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Build selected artifacts
+        shell: pwsh
+        env:
+          RELEASE_BRANCH: ${{ matrix.branch }}
+          RELEASE_LOADER: ${{ inputs.loader }}
+          PUBLISH_MAVEN: ${{ inputs.maven }}
+        run: |
+          ./publisher/scripts/build.ps1 -Source source -Bundle bundle -Branch $env:RELEASE_BRANCH -Loader $env:RELEASE_LOADER `
+            -Maven:($env:PUBLISH_MAVEN -eq 'true')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.branch }}
+          path: bundle/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Build summary
+        if: always()
+        run: |
+          version="$(sed -n 's/^version=//p' source/gradle.properties 2>/dev/null || true)"
+          echo "Build ${{ matrix.branch }} / ${version:-unknown} / ${{ inputs.loader }} -- ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+  sites:
+    name: ${{ matrix.site }} / ${{ matrix.branch }} / ${{ matrix.loader }}
+    needs: [ plan, build ]
+    if: inputs.modrinth || inputs.curseforge
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.uploads) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ matrix.branch }}
+          path: bundle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Publish artifact
+        env:
+          PUBLISH_BUNDLE: ${{ github.workspace }}/bundle
+          PUBLISH_SITE: ${{ matrix.site }}
+          PUBLISH_LOADER: ${{ matrix.loader }}
+          PUBLISH_CHANGELOG: ${{ inputs.changelog }}
+          PUBLISH_DRY_RUN: ${{ inputs.dry_run }}
+          MODRINTH_TOKEN: ${{ !inputs.dry_run && matrix.site == 'modrinth' && secrets.MODRINTH_PUBLISH_TOKEN || '' }}
+          CURSEFORGE_TOKEN: ${{ !inputs.dry_run && matrix.site == 'curseforge' && secrets.CURSEFORGE_PUBLISH_TOKEN || '' }}
+        run: bash ./gradlew -p gradle/mod-publishing publishMods --console plain
+      - uses: actions/upload-artifact@v4
+        if: inputs.dry_run
+        with:
+          name: preview-${{ matrix.branch }}-${{ matrix.site }}-${{ matrix.loader }}
+          path: gradle/mod-publishing/build/publishMods/
+          if-no-files-found: error
+          overwrite: true
+      - name: Publication summary
+        if: always()
+        run: |
+          version="$(sed -n 's/^version=//p' bundle/gradle.properties 2>/dev/null || true)"
+          echo "${{ matrix.site }} / ${{ matrix.branch }} / ${version:-unknown} / ${{ matrix.loader }} (dry run ${{ inputs.dry_run }}) -- ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+  maven:
+    name: Maven / ${{ matrix.branch }}
+    needs: [ plan, build ]
+    if: inputs.maven
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.builds) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ matrix.branch }}
+          path: bundle
+      - name: Fetch existing metadata
+        if: "!inputs.dry_run"
+        env:
+          MAVEN_HOST: ${{ secrets.KHAZODA_MAVEN_HOST }}
+          MAVEN_PORT: ${{ secrets.KHAZODA_MAVEN_PORT || '22' }}
+          MAVEN_USER: ${{ secrets.KHAZODA_MAVEN_USER }}
+          MAVEN_SSH_KEY: ${{ secrets.KHAZODA_MAVEN_SSH_KEY }}
+        run: |
+          test -n "$MAVEN_HOST"
+          test -n "$MAVEN_USER"
+          test -n "$MAVEN_SSH_KEY"
+          mkdir -p ~/.ssh existing/com/khazoda
+          printf '%s\n' "$MAVEN_SSH_KEY" > ~/.ssh/khazoda_maven
+          chmod 600 ~/.ssh/khazoda_maven
+          ssh-keyscan -p "$MAVEN_PORT" "$MAVEN_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/khazoda_maven -p "$MAVEN_PORT" "$MAVEN_USER@$MAVEN_HOST" 'mkdir -p /srv/khazoda-maven/releases/com/khazoda'
+          rsync -am --include='/khazodacore-*/' --include='/khazodacore-*/maven-metadata.xml' --exclude='*' \
+            -e "ssh -i ~/.ssh/khazoda_maven -p $MAVEN_PORT" \
+            "$MAVEN_USER@$MAVEN_HOST:/srv/khazoda-maven/releases/com/khazoda/" existing/com/khazoda/
+      - name: Prepare Maven metadata
+        shell: pwsh
+        run: ./scripts/maven-metadata.ps1 -Bundle bundle -Existing existing
+      - name: Sync Maven artifacts and metadata
+        if: "!inputs.dry_run"
+        env:
+          MAVEN_HOST: ${{ secrets.KHAZODA_MAVEN_HOST }}
+          MAVEN_PORT: ${{ secrets.KHAZODA_MAVEN_PORT || '22' }}
+          MAVEN_USER: ${{ secrets.KHAZODA_MAVEN_USER }}
+        run: |
+          destination="$MAVEN_USER@$MAVEN_HOST:/srv/khazoda-maven/releases/"
+          rsync -az --checksum --chmod=D755,F644 --exclude='maven-metadata.xml*' \
+            -e "ssh -i ~/.ssh/khazoda_maven -p $MAVEN_PORT" bundle/maven/ "$destination"
+          rsync -azm --checksum --chmod=D755,F644 --include='*/' --include='maven-metadata.xml*' --exclude='*' \
+            -e "ssh -i ~/.ssh/khazoda_maven -p $MAVEN_PORT" bundle/maven/ "$destination"
+      - name: Verify public Maven artifacts
+        if: "!inputs.dry_run"
+        run: |
+          version="$(sed -n 's/^version=//p' bundle/gradle.properties)"
+          for artifact in bundle/maven/com/khazoda/*; do
+            name="${artifact##*/}"
+            for extension in pom jar; do
+              curl --fail --retry 3 --head "https://maven.khazoda.com/releases/com/khazoda/$name/$version/$name-$version.$extension"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: inputs.dry_run
+        with:
+          name: preview-${{ matrix.branch }}-maven
+          path: bundle/maven/
+          if-no-files-found: error
+          overwrite: true
+      - name: Publication summary
+        if: always()
+        run: |
+          version="$(sed -n 's/^version=//p' bundle/gradle.properties 2>/dev/null || true)"
+          echo "Maven / ${{ matrix.branch }} / ${version:-unknown} / ${{ inputs.loader }} (dry run ${{ inputs.dry_run }}) -- ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

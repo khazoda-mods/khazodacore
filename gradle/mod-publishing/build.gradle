@@ -1,0 +1,64 @@
+import me.modmuss50.mpp.ReleaseType
+
+plugins {
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
+}
+
+def bundle = file(providers.environmentVariable('PUBLISH_BUNDLE').get())
+def metadata = new Properties()
+new File(bundle, 'gradle.properties').withInputStream { metadata.load(it) }
+
+def modId = metadata.getProperty('mod_id')
+def modVersion = metadata.getProperty('version')
+def minecraftVersion = metadata.getProperty('minecraft_version')
+def supportedVersions = metadata.getProperty('publish_game_versions', minecraftVersion).tokenize(', \t').unique()
+def series = minecraftVersion.tokenize('.').take(2).join('.')
+def title = supportedVersions.size() > 1 ? "${modVersion.tokenize('+').first()}+${series}.x" : modVersion
+def notes = providers.environmentVariable('PUBLISH_CHANGELOG').getOrElse('')
+def preview = providers.environmentVariable('PUBLISH_DRY_RUN').getOrElse('true') != 'false'
+def site = providers.environmentVariable('PUBLISH_SITE').get()
+def loader = providers.environmentVariable('PUBLISH_LOADER').get()
+
+if (notes.isBlank() || !['modrinth', 'curseforge'].contains(site) || !['fabric', 'neoforge'].contains(loader)) {
+    throw new GradleException('A changelog, valid site and valid loader are required.')
+}
+def jar = new File(bundle, "jars/$modId-$loader-${modVersion}.jar")
+if (!jar.isFile()) {
+    throw new GradleException("Missing jar: $jar")
+}
+def token = providers.environmentVariable(site == 'modrinth' ? 'MODRINTH_TOKEN' : 'CURSEFORGE_TOKEN')
+if (!preview && token.getOrElse('').isBlank()) {
+    throw new GradleException("Missing credentials for $site")
+}
+
+publishMods {
+    version.set(modVersion)
+    changelog.set(notes)
+    type.set(ReleaseType.STABLE)
+    dryRun.set(preview)
+
+    if (site == 'modrinth') {
+        modrinth {
+            projectId.set('336usnuE')
+            accessToken.set(token)
+            file.set(jar)
+            displayName.set(title)
+            minecraftVersions.addAll(supportedVersions)
+            modLoaders.add(loader)
+            if (loader == 'fabric') requires('fabric-api')
+        }
+    } else {
+        curseforge {
+            projectId.set('1539791')
+            accessToken.set(token)
+            file.set(jar)
+            displayName.set(title)
+            minecraftVersions.addAll(supportedVersions)
+            modLoaders.add(loader)
+            client.set(true)
+            server.set(true)
+            javaVersions.add(JavaVersion.toVersion(metadata.getProperty('java_version')))
+            if (loader == 'fabric') requires('fabric-api')
+        }
+    }
+}
