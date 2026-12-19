@@ -4,7 +4,10 @@ import com.khazoda.core.Constants;
 import com.khazoda.core.config.KhazConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.network.chat.Component;
@@ -14,7 +17,7 @@ import java.util.function.Consumer;
 
 import static com.khazoda.core.Constants.ID;
 
-final class KhazConfigRow extends ContainerObjectSelectionList.Entry<KhazConfigRow> {
+final class KhazConfigRow extends KhazConfigList.Row {
   private static final int CONTROL_WIDTH = 100;
   private static final int RESET_WIDTH = 20;
   private static final int LABEL_COLOR = 0xFFFFFFFF;
@@ -73,10 +76,12 @@ final class KhazConfigRow extends ContainerObjectSelectionList.Entry<KhazConfigR
     consumer.accept(resetButton);
   }
 
+  @Override
   boolean isValid() {
     return !editable || control.isValid();
   }
 
+  @Override
   void save() {
     if (editable && control.isValid()) {
       control.save();
