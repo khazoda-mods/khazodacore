@@ -4,34 +4,38 @@ on:
   workflow_dispatch:
     inputs:
       versions:
-        description: Minecraft branches (comma-separated or all)
+        description: |-
+          Minecraft branches
+          (comma-separated or all)
         type: string
         required: true
       loader:
         description: Mod loader
         type: choice
-        default: both
+        default: Fabric + NeoForge
         options:
-          - both
-          - fabric
-          - neoforge
+          - Fabric + NeoForge
+          - Fabric
+          - NeoForge
       modrinth:
-        description: Publish to Modrinth
+        description: Modrinth
         type: boolean
         default: true
       curseforge:
-        description: Publish to CurseForge
+        description: CurseForge
         type: boolean
         default: true
       maven:
-        description: Publish to Khazoda Maven
+        description: Maven
         type: boolean
         default: false
       changelog:
-        description: Optional release notes override (defaults to PUBLISH_CHANGELOG.md)
+        description: |-
+          Optional release notes override
+          (defaults to PUBLISH_CHANGELOG.md)
         type: string
       dry_run:
-        description: Build and preview without uploading
+        description: Dry run
         type: boolean
         default: true
 
@@ -41,6 +45,9 @@ permissions:
 concurrency:
   group: khazodacore-publish
   queue: max
+
+env:
+  RELEASE_LOADER: ${{ inputs.loader == 'Fabric + NeoForge' && 'both' || inputs.loader == 'Fabric' && 'fabric' || inputs.loader == 'NeoForge' && 'neoforge' || inputs.loader }}
 
 jobs:
   plan:
@@ -59,7 +66,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSIONS: ${{ inputs.versions }}
-          RELEASE_LOADER: ${{ inputs.loader }}
           PUBLISH_MODRINTH: ${{ inputs.modrinth }}
           PUBLISH_CURSEFORGE: ${{ inputs.curseforge }}
           PUBLISH_MAVEN: ${{ inputs.maven }}
@@ -103,7 +109,6 @@ jobs:
         shell: pwsh
         env:
           RELEASE_BRANCH: ${{ matrix.branch }}
-          RELEASE_LOADER: ${{ inputs.loader }}
           PUBLISH_MAVEN: ${{ inputs.maven }}
         run: |
           ./publisher/scripts/build.ps1 -Source source -Bundle bundle -Branch $env:RELEASE_BRANCH -Loader $env:RELEASE_LOADER `
