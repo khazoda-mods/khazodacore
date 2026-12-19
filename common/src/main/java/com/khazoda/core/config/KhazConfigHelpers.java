@@ -70,7 +70,23 @@ final class KhazConfigHelpers {
   }
 
   private static String commentAppendRange(String comment, Number min, Number max) {
-    return comment + " Range: " + min + "-" + max + ".";
+    return comment + " Range: " + formatRangeBound(min) + "-" + formatRangeBound(max) + ".";
+  }
+
+  private static String formatRangeBound(Number bound) {
+    if (bound.equals(Integer.MAX_VALUE)) {
+      return "IntMax";
+    }
+    if (bound.equals(Integer.MIN_VALUE)) {
+      return "IntMin";
+    }
+    if (bound.equals(Double.MAX_VALUE)) {
+      return "DblMax";
+    }
+    if (bound.equals(-Double.MAX_VALUE)) {
+      return "DblMin";
+    }
+    return bound.toString();
   }
 
   private static String commentAppendDefaultValue(String comment, String defaultValue) {
@@ -78,7 +94,7 @@ final class KhazConfigHelpers {
   }
 
   static List<String> splitCommentLines(String text) {
-    return List.of(text.split("\\R"));
+    return List.of(text.split("\\R", -1));
   }
 
   static String formatConfigTitle(String modName, String modId) {
