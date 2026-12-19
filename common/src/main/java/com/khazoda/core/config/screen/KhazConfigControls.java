@@ -2,7 +2,6 @@ package com.khazoda.core.config.screen;
 
 import com.khazoda.core.config.KhazConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -31,8 +30,12 @@ final class KhazConfigControls {
   }
 
   private static KhazConfigControl booleanControl(KhazConfig config, KhazConfig.Entry<Boolean> entry, boolean value, Component label, int width, boolean editable) {
-    CycleButton<Boolean> button = CycleButton.onOffBuilder(value).displayOnlyValue().create(0, 0, width, 20, label);
-    setCommonWidgetState(button, KhazConfigText.tooltip(config, entry, editable), editable);
+    Tooltip tooltip = createTooltip(KhazConfigText.tooltip(config, entry, editable));
+    CycleButton<Boolean> button = CycleButton.onOffBuilder(value)
+        .withTooltip(option -> tooltip)
+        .displayOnlyValue()
+        .create(0, 0, width, 20, label);
+    button.active = editable;
     return new CycleControl<>(button, entry::defaultValue, option -> config.setLocal(entry, option));
   }
 
@@ -41,8 +44,13 @@ final class KhazConfigControls {
     KhazConfig.Entry<E> enumEntry = (KhazConfig.Entry<E>) entry;
     E defaultValue = enumEntry.defaultValue();
     E value = editable ? config.getLocal(enumEntry) : config.get(enumEntry);
-    CycleButton<E> button = CycleButton.builder(option -> KhazConfigText.enumValueLabel(config, entry, option), value).withValues(defaultValue.getDeclaringClass().getEnumConstants()).displayOnlyValue().create(0, 0, width, 20, label);
-    setCommonWidgetState(button, KhazConfigText.tooltip(config, entry, editable), editable);
+    Tooltip tooltip = createTooltip(KhazConfigText.tooltip(config, entry, editable));
+    CycleButton<E> button = CycleButton.builder(option -> KhazConfigText.enumValueLabel(config, entry, option), value)
+        .withValues(defaultValue.getDeclaringClass().getEnumConstants())
+        .withTooltip(option -> tooltip)
+        .displayOnlyValue()
+        .create(0, 0, width, 20, label);
+    button.active = editable;
     return new CycleControl<>(button, enumEntry::defaultValue, option -> config.setLocal(enumEntry, option));
   }
 
@@ -53,19 +61,14 @@ final class KhazConfigControls {
     editBox.setValue(entry.adapter().format(value));
     editBox.setEditable(editable);
     editBox.active = editable;
-    setTooltip(editBox, KhazConfigText.tooltip(config, entry, editable));
+    editBox.setTooltip(createTooltip(KhazConfigText.tooltip(config, entry, editable)));
     editBox.setResponder(control::updateValue);
     control.updateValue(editBox.getValue());
     return control;
   }
 
-  private static void setCommonWidgetState(AbstractWidget widget, @Nullable Component tooltip, boolean editable) {
-    widget.active = editable;
-    setTooltip(widget, tooltip);
-  }
-
-  private static void setTooltip(AbstractWidget widget, @Nullable Component tooltip) {
-    widget.setTooltip(tooltip == null ? null : Tooltip.create(tooltip));
+  private static @Nullable Tooltip createTooltip(@Nullable Component tooltip) {
+    return tooltip == null ? null : Tooltip.create(tooltip);
   }
 
   @SuppressWarnings("unchecked")

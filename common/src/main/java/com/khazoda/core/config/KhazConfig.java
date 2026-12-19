@@ -1,6 +1,7 @@
 package com.khazoda.core.config;
 
 import com.khazoda.core.config.screen.KhazConfigScreens;
+import net.minecraft.network.chat.Style;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,23 +22,56 @@ public final class KhazConfig {
   private final String modName;
   private final String modId;
   private final Path file;
+  private final List<Element> elements;
   private final List<Entry<?>> entries;
   private final Map<Entry<?>, Object> values = new LinkedHashMap<>();
   private final Map<Entry<?>, Object> serverSyncedValues = new LinkedHashMap<>();
   private boolean loaded;
 
-  private KhazConfig(String modName, String modId, Path configDirectory, List<Entry<?>> entries) {
+  private KhazConfig(String modName, String modId, Path configDirectory, List<Element> elements) {
     this.modName = KhazConfigHelpers.requireNonBlank(modName, "modName");
     this.modId = KhazConfigHelpers.requireNonBlank(modId, "modId");
     this.file = Objects.requireNonNull(configDirectory, "configDirectory").resolve(this.modId + ".properties");
+    this.elements = List.copyOf(elements);
+    List<Entry<?>> entries = new ArrayList<>();
+    for (Element element : this.elements) {
+      if (element instanceof Entry<?> entry) {
+        entries.add(entry);
+      }
+    }
     this.entries = List.copyOf(entries);
     KhazConfigHelpers.validateEntries(this.modId, this.entries);
   }
 
   public static KhazConfig of(String modName, String modId, Path configDirectory, Entry<?>... entries) {
-    KhazConfig config = new KhazConfig(modName, modId, configDirectory, List.of(entries));
+    return of(modName, modId, configDirectory, (Element[]) entries);
+  }
+
+  public static KhazConfig of(String modName, String modId, Path configDirectory, Element... elements) {
+    KhazConfig config = new KhazConfig(modName, modId, configDirectory, List.of(elements));
     KhazConfigScreens.register(config);
     return config;
+  }
+
+  /**
+   * adds a stray comment line to the generated config file
+   */
+  public static Comment comment(String text) {
+    return new Comment(text);
+  }
+
+  /**
+   * adds a section heading to the config screen and generated config file.
+   */
+  public static Section section(String title) {
+    return new Section(title);
+  }
+
+  /**
+   * adds a section heading with a custom text style in the config screen.
+   */
+  public static Section section(String title, Style style) {
+    return new Section(title, style);
   }
 
   public static Entry<Boolean> bool(String key, boolean defaultValue, String comment) {
@@ -104,6 +138,10 @@ public final class KhazConfig {
 
   public List<Entry<?>> entries() {
     return entries;
+  }
+
+  public List<Element> elements() {
+    return elements;
   }
 
   public synchronized <T> T getLocal(Entry<T> entry) {
@@ -175,21 +213,31 @@ public final class KhazConfig {
 
   private String render() {
     StringBuilder builder = new StringBuilder();
-    builder.append("# ").append(KhazConfigHelpers.formatConfigTitle(modName, modId)).append('\n').append('\n');
+    builder.append("# ").append(KhazConfigHelpers.formatConfigTitle(modName, modId)).append('\n');
 
-    for (Entry<?> entry : entries) {
-      if (!entry.comment().isBlank()) {
-        for (String line : KhazConfigHelpers.splitCommentLines(entry.comment())) {
-          builder.append("# ").append(line).append('\n');
+    for (Element element : elements) {
+      builder.append('\n');
+      switch (element) {
+        case Entry<?> entry -> {
+          if (!entry.comment().isBlank()) {
+            appendComment(builder, entry.comment());
+          }
+          builder.append(entry.key())
+              .append('=')
+              .append(KhazConfigHelpers.formatValue(entry, values.getOrDefault(entry, entry.defaultValue())))
+              .append('\n');
         }
+        case Comment(String text) -> appendComment(builder, text);
+        case Section(String title, _) -> appendComment(builder, "--- " + title + " ---");
       }
-      builder.append(entry.key())
-          .append('=')
-          .append(KhazConfigHelpers.formatValue(entry, values.getOrDefault(entry, entry.defaultValue())))
-          .append('\n')
-          .append('\n');
     }
     return builder.toString();
+  }
+
+  private static void appendComment(StringBuilder builder, String comment) {
+    for (String line : KhazConfigHelpers.splitCommentLines(comment)) {
+      builder.append("# ").append(line).append('\n');
+    }
   }
 
   private void requireKnownEntry(Entry<?> entry) {
@@ -219,7 +267,37 @@ public final class KhazConfig {
     }
   }
 
-  public record Entry<T>(String key, T defaultValue, String comment, ValueAdapter<T> adapter, boolean serverSynced) {
+  /**
+   * describes any of these that can go in a config.
+   * entry: configurable value
+   * comment: standalone text in the config file
+   * section: heading in both the config screen and config file
+   */
+  public sealed interface Element permits Entry, Comment, Section {
+  }
+
+  public record Comment(String text) implements Element {
+    public Comment {
+      Objects.requireNonNull(text, "text");
+    }
+  }
+
+  public record Section(String title, Style style) implements Element {
+    public Section(String title) {
+      this(title, Style.EMPTY.withBold(true));
+    }
+
+    public Section {
+      title = KhazConfigHelpers.requireNonBlank(title, "section title");
+      if (title.matches("(?s).*\\R.*")) {
+        throw new IllegalArgumentException("Section title must be a single line");
+      }
+      Objects.requireNonNull(style, "style");
+    }
+  }
+
+  public record Entry<T>(String key, T defaultValue, String comment, ValueAdapter<T> adapter,
+                         boolean serverSynced) implements Element {
     public Entry(String key, T defaultValue, String comment, ValueAdapter<T> adapter) {
       this(key, defaultValue, comment, adapter, true);
     }
