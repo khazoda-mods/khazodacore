@@ -9,9 +9,9 @@ final class UiKeybindInput {
   }
 
   static boolean isBoundInputHeld(
-      InputConstants.Key key,
-      IntPredicate keyDown,
-      IntPredicate mouseDown
+    InputConstants.Key key,
+    IntPredicate keyDown,
+    IntPredicate mouseDown
   ) {
     if (key == InputConstants.UNKNOWN) {
       return false;

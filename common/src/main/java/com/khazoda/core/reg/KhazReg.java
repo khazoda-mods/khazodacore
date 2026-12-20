@@ -39,7 +39,8 @@ public final class KhazReg {
   private static <T> Registry<T> builtinRegistry(ResourceKey<? extends Registry<T>> registryKey) {
     Registry root = BuiltInRegistries.REGISTRY;
     Optional<Holder.Reference<Registry<T>>> registryHolder = root.get(registryKey);
-    return registryHolder.orElseThrow(() -> new IllegalArgumentException("Unsupported registry '" + registryKey + "'. KhazReg only supports builtin/static registries.")).value();
+    return registryHolder.orElseThrow(() -> new IllegalArgumentException("Unsupported registry '" + registryKey + "'. KhazReg only supports builtin/static registries."))
+      .value();
   }
 
   private static <T> Supplier<T> memoize(Supplier<T> supplier) {
@@ -161,25 +162,43 @@ public final class KhazReg {
   /* Example: reg.copyBlock("cut_tin", TIN_BLOCK) */
   public Entry<Block> copyBlock(String name, Supplier<? extends Block> source) {
     ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Constants.ID(modId, name));
-    return register(Registries.BLOCK, name, () -> new Block(BlockBehaviour.Properties.ofFullCopy(source.get()).setId(key)));
+    return register(
+      Registries.BLOCK, name, () -> new Block(BlockBehaviour.Properties.ofFullCopy(source.get())
+        .setId(key))
+    );
   }
 
   /* Example: reg.copyBlock("tin_stairs", TIN_BLOCK, (key, props) -> new StairBlock(TIN_BLOCK.get().defaultBlockState(), props)) */
   public <T extends Block> Entry<T> copyBlock(String name, Supplier<? extends Block> source, BlockFactory<T> factory) {
     ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Constants.ID(modId, name));
-    return register(Registries.BLOCK, name, () -> factory.create(key, BlockBehaviour.Properties.ofFullCopy(source.get()).setId(key)));
+    return register(
+      Registries.BLOCK, name, () -> factory.create(
+        key, BlockBehaviour.Properties.ofFullCopy(source.get())
+          .setId(key)
+      )
+    );
   }
 
   /* Example: reg.blockItem("tin_block", TIN_BLOCK) */
   public Entry<BlockItem> blockItem(String name, Supplier<? extends Block> block) {
     ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Constants.ID(modId, name));
-    return register(Registries.ITEM, name, () -> new BlockItem(block.get(), new Item.Properties().useBlockDescriptionPrefix().setId(key)));
+    return register(
+      Registries.ITEM, name, () -> new BlockItem(
+        block.get(), new Item.Properties().useBlockDescriptionPrefix()
+        .setId(key)
+      )
+    );
   }
 
   /* Example: reg.blockItem("special_block", SPECIAL_BLOCK, (block, props) -> new BlockItem(block, props.stacksTo(1))) */
   public <B extends Block, I extends Item> Entry<I> blockItem(String name, Supplier<? extends B> block, BlockItemFactory<B, I> factory) {
     ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Constants.ID(modId, name));
-    return register(Registries.ITEM, name, () -> factory.create(block.get(), new Item.Properties().useBlockDescriptionPrefix().setId(key)));
+    return register(
+      Registries.ITEM, name, () -> factory.create(
+        block.get(), new Item.Properties().useBlockDescriptionPrefix()
+          .setId(key)
+      )
+    );
   }
 
   /* Example: reg.blockWithItem("marble") */
@@ -206,7 +225,11 @@ public final class KhazReg {
 
   /* Example: reg.tab("metals", Component.literal("Metal Objects"), () -> new ItemStack(TIN_NUGGET.get())) */
   public Entry<CreativeModeTab> tab(String name, Component title, Supplier<ItemStack> icon) {
-    return register(Registries.CREATIVE_MODE_TAB, name, () -> new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 0).title(title).icon(icon).build());
+    return register(
+      Registries.CREATIVE_MODE_TAB, name, () -> new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 0).title(title)
+        .icon(icon)
+        .build()
+    );
   }
 
   /**

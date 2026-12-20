@@ -32,9 +32,9 @@ final class KhazConfigControls {
   private static KhazConfigControl booleanControl(KhazConfig config, KhazConfig.Entry<Boolean> entry, boolean value, Component label, int width, boolean editable) {
     Tooltip tooltip = createTooltip(KhazConfigText.tooltip(config, entry, editable));
     CycleButton<Boolean> button = CycleButton.onOffBuilder(value)
-        .withTooltip(option -> tooltip)
-        .displayOnlyValue()
-        .create(0, 0, width, 20, label);
+      .withTooltip(option -> tooltip)
+      .displayOnlyValue()
+      .create(0, 0, width, 20, label);
     button.active = editable;
     return new CycleControl<>(button, entry::defaultValue, option -> config.setLocal(entry, option));
   }
@@ -46,10 +46,10 @@ final class KhazConfigControls {
     E value = editable ? config.getLocal(enumEntry) : config.get(enumEntry);
     Tooltip tooltip = createTooltip(KhazConfigText.tooltip(config, entry, editable));
     CycleButton<E> button = CycleButton.builder(option -> KhazConfigText.enumValueLabel(config, entry, option), value)
-        .withValues(defaultValue.getDeclaringClass().getEnumConstants())
-        .withTooltip(option -> tooltip)
-        .displayOnlyValue()
-        .create(0, 0, width, 20, label);
+      .withValues(defaultValue.getDeclaringClass().getEnumConstants())
+      .withTooltip(option -> tooltip)
+      .displayOnlyValue()
+      .create(0, 0, width, 20, label);
     button.active = editable;
     return new CycleControl<>(button, enumEntry::defaultValue, option -> config.setLocal(enumEntry, option));
   }
@@ -76,8 +76,10 @@ final class KhazConfigControls {
     return (KhazConfig.Entry<Boolean>) entry;
   }
 
-  private record CycleControl<T>(CycleButton<T> widget, Supplier<T> defaultValue,
-                                 Consumer<T> saver) implements KhazConfigControl {
+  private record CycleControl<T>(
+    CycleButton<T> widget, Supplier<T> defaultValue,
+    Consumer<T> saver
+  ) implements KhazConfigControl {
     @Override
     public boolean isValid() {
       return true;

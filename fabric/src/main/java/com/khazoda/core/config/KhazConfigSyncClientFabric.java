@@ -16,7 +16,10 @@ final class KhazConfigSyncClientFabric {
 
   static void register(KhazConfig config, KhazConfigSync sync) {
     if (REGISTERED_RECEIVERS.add(sync.payloadId())) {
-      ClientPlayNetworking.registerGlobalReceiver(sync.type(), (payload, context) -> config.applyServerSyncedValues(payload.serverValues()));
+      ClientPlayNetworking.registerGlobalReceiver(
+        sync.type(),
+        (payload, context) -> config.applyServerSyncedValues(payload.serverValues())
+      );
     }
     registerDisconnectListener();
   }

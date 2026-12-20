@@ -81,18 +81,21 @@ public final class KhazKeybindNeoForge {
 
   private static KeyMapping createKeyMapping(KhazKeybind keybind, KeyMapping.Category category) {
     return new KeyMapping(
-        keybind.translationKey(),
-        keybind.defaultKey().getType(),
-        keybind.defaultKey().getValue(),
-        category
+      keybind.translationKey(),
+      keybind.defaultKey().getType(),
+      keybind.defaultKey().getValue(),
+      category
     );
   }
 
   private static BooleanSupplier boundInputHeldInUiSupplier(KeyMapping keyMapping) {
     return () -> keyModifierActive(keyMapping) && UiKeybindInput.isBoundInputHeld(
-        keyMapping.getKey(),
-        keyCode -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), keyCode),
-        mouseButton -> GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), mouseButton) == InputConstants.PRESS
+      keyMapping.getKey(),
+      keyCode -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), keyCode),
+      mouseButton -> GLFW.glfwGetMouseButton(
+        Minecraft.getInstance().getWindow().handle(),
+        mouseButton
+      ) == InputConstants.PRESS
     );
   }
 

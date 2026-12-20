@@ -52,18 +52,21 @@ public final class KhazKeybindFabric {
 
   private static KeyMapping createKeyMapping(KhazKeybind keybind) {
     return new KeyMapping(
-        keybind.translationKey(),
-        keybind.defaultKey().getType(),
-        keybind.defaultKey().getValue(),
-        keyMappingCategory(keybind.category())
+      keybind.translationKey(),
+      keybind.defaultKey().getType(),
+      keybind.defaultKey().getValue(),
+      keyMappingCategory(keybind.category())
     );
   }
 
   private static BooleanSupplier boundInputHeldInUiSupplier(KeyMapping keyMapping) {
     return () -> keyMapping.isDown() || UiKeybindInput.isBoundInputHeld(
-        currentKey(keyMapping),
-        keyCode -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), keyCode),
-        mouseButton -> GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), mouseButton) == InputConstants.PRESS
+      currentKey(keyMapping),
+      keyCode -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), keyCode),
+      mouseButton -> GLFW.glfwGetMouseButton(
+        Minecraft.getInstance().getWindow().handle(),
+        mouseButton
+      ) == InputConstants.PRESS
     );
   }
 

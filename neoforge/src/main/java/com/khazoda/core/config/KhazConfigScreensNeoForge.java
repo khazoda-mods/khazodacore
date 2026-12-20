@@ -22,10 +22,10 @@ public final class KhazConfigScreensNeoForge {
 
   private static void register(KhazConfig config) {
     ModList.get().getModContainerById(config.modId())
-        .filter(container -> container.getCustomExtension(IConfigScreenFactory.class).isEmpty())
-        .ifPresent(container -> container.registerExtensionPoint(
-            IConfigScreenFactory.class,
-            (modContainer, parent) -> KhazConfigScreen.create(parent, config)
-        ));
+      .filter(container -> container.getCustomExtension(IConfigScreenFactory.class).isEmpty())
+      .ifPresent(container -> container.registerExtensionPoint(
+        IConfigScreenFactory.class,
+        (modContainer, parent) -> KhazConfigScreen.create(parent, config)
+      ));
   }
 }
