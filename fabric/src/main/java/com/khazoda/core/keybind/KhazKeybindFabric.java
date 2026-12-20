@@ -20,8 +20,7 @@ public final class KhazKeybindFabric {
   private static final Map<Identifier, KeyMapping.Category> CATEGORIES = new LinkedHashMap<>();
   private static boolean clientTickRegistered;
 
-  private KhazKeybindFabric() {
-  }
+  private KhazKeybindFabric() {}
 
   /**
    * Create Minecraft key mappings for all descriptors registered in {@link KhazClientKeybinds}.
@@ -51,18 +50,18 @@ public final class KhazKeybindFabric {
 
   private static KeyMapping createKeyMapping(KhazKeybind keybind) {
     return new KeyMapping(
-        keybind.translationKey(),
-        keybind.defaultKey().getType(),
-        keybind.defaultKey().getValue(),
-        keyMappingCategory(keybind.category())
+      keybind.translationKey(),
+      keybind.defaultKey().getType(),
+      keybind.defaultKey().getValue(),
+      keyMappingCategory(keybind.category())
     );
   }
 
   private static BooleanSupplier boundInputHeldInUiSupplier(KeyMapping keyMapping) {
     return () -> keyMapping.isDown() || UiKeybindInput.isBoundInputHeld(
-        currentKey(keyMapping),
-        InputConstants::isKeyDown,
-        mouseButton -> (SDLMouse.SDL_GetMouseState(null, null) & (1 << (mouseButton - 1))) != 0
+      currentKey(keyMapping),
+      InputConstants::isKeyDown,
+      mouseButton -> (SDLMouse.SDL_GetMouseState(null, null) & (1 << (mouseButton - 1))) != 0
     );
   }
 

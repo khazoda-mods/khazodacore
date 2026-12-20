@@ -33,9 +33,9 @@ final class KhazConfigRow extends KhazConfigList.Row {
     this.label = KhazConfigText.label(config, entry);
     this.control = KhazConfigControls.create(config, entry, label, CONTROL_WIDTH, editable, validityChanged);
     this.resetButton = SpriteIconButton.builder(Component.literal("⟳"), button -> reset(), true)
-        .width(RESET_WIDTH)
-        .sprite(ID(Constants.MOD_ID, "reset"), 16, 16)
-        .build();
+      .width(RESET_WIDTH)
+      .sprite(ID(Constants.MOD_ID, "reset"), 16, 16)
+      .build();
     this.resetButton.setTooltip(Tooltip.create(KhazConfigText.resetTooltip()));
     this.resetButton.active = editable;
   }

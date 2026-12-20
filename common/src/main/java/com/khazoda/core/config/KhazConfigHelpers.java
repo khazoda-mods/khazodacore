@@ -12,33 +12,45 @@ final class KhazConfigHelpers {
   }
 
   static Entry<Boolean> createBooleanEntry(String key, boolean defaultValue, String comment) {
-    return createEntry(key, defaultValue, comment, valueAdapter(raw -> {
-      if ("true".equalsIgnoreCase(raw)) return Optional.of(true);
-      if ("false".equalsIgnoreCase(raw)) return Optional.of(false);
-      return Optional.empty();
-    }, value -> Boolean.toString(value)));
+    return createEntry(
+      key, defaultValue, comment, valueAdapter(
+        raw -> {
+          if ("true".equalsIgnoreCase(raw)) return Optional.of(true);
+          if ("false".equalsIgnoreCase(raw)) return Optional.of(false);
+          return Optional.empty();
+        }, value -> Boolean.toString(value)
+      )
+    );
   }
 
   static Entry<Integer> createIntegerEntry(String key, int defaultValue, int min, int max, String comment) {
-    return createEntry(key, defaultValue, commentAppendRange(comment, min, max), valueAdapter(raw -> {
-      try {
-        int parsed = Integer.parseInt(raw);
-        return parsed < min || parsed > max ? Optional.empty() : Optional.of(parsed);
-      } catch (NumberFormatException ignored) {
-        return Optional.empty();
-      }
-    }, value -> Integer.toString(clamp(value, min, max))));
+    return createEntry(
+      key, defaultValue, commentAppendRange(comment, min, max), valueAdapter(
+        raw -> {
+          try {
+            int parsed = Integer.parseInt(raw);
+            return parsed < min || parsed > max ? Optional.empty() : Optional.of(parsed);
+          } catch (NumberFormatException ignored) {
+            return Optional.empty();
+          }
+        }, value -> Integer.toString(clamp(value, min, max))
+      )
+    );
   }
 
   static Entry<Double> createDecimalEntry(String key, double defaultValue, double min, double max, String comment) {
-    return createEntry(key, defaultValue, commentAppendRange(comment, min, max), valueAdapter(raw -> {
-      try {
-        double parsed = Double.parseDouble(raw);
-        return !Double.isFinite(parsed) || parsed < min || parsed > max ? Optional.empty() : Optional.of(parsed);
-      } catch (NumberFormatException ignored) {
-        return Optional.empty();
-      }
-    }, value -> Double.toString(clamp(value, min, max))));
+    return createEntry(
+      key, defaultValue, commentAppendRange(comment, min, max), valueAdapter(
+        raw -> {
+          try {
+            double parsed = Double.parseDouble(raw);
+            return !Double.isFinite(parsed) || parsed < min || parsed > max ? Optional.empty() : Optional.of(parsed);
+          } catch (NumberFormatException ignored) {
+            return Optional.empty();
+          }
+        }, value -> Double.toString(clamp(value, min, max))
+      )
+    );
   }
 
   static Entry<String> createStringEntry(String key, String defaultValue, String comment) {
@@ -47,7 +59,12 @@ final class KhazConfigHelpers {
 
   static <E extends Enum<E>> Entry<E> createEnumEntry(String key, E defaultValue, String comment) {
     Class<E> enumClass = defaultValue.getDeclaringClass();
-    return createEntry(key, defaultValue, comment, valueAdapter(raw -> parseEnum(enumClass, raw), value -> value.name().toLowerCase(Locale.ROOT)));
+    return createEntry(
+      key,
+      defaultValue,
+      comment,
+      valueAdapter(raw -> parseEnum(enumClass, raw), value -> value.name().toLowerCase(Locale.ROOT))
+    );
   }
 
   private static <T> Entry<T> createEntry(String key, T defaultValue, String comment, ValueAdapter<T> adapter) {
@@ -140,8 +157,9 @@ final class KhazConfigHelpers {
     return entry.adapter().format(typedValue);
   }
 
-  private record FunctionalValueAdapter<T>(Function<String, Optional<T>> parser,
-                                           Function<T, String> formatter) implements ValueAdapter<T> {
+  private record FunctionalValueAdapter<T>(
+    Function<String, Optional<T>> parser, Function<T, String> formatter
+  ) implements ValueAdapter<T> {
     @Override
     public Optional<T> parse(String raw) {
       return parser.apply(raw);
