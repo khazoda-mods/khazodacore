@@ -1,9 +1,9 @@
-<div style="text-align: center;">
+<p align="center">
 
 **To access the mod source, view the corresponding version's branch.**  
 ⚠️ The default branch only contains the publishing workflow.
 
-</div>
+</p>
 
 ![Mod Banner](https://cdn.modrinth.com/data/cached_images/c81efddce2ca8ba23592c85c0725113e45de71b2.png)
 
