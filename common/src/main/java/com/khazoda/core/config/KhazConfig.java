@@ -303,8 +303,7 @@ public final class KhazConfig {
   }
 
   public record Entry<T>(
-    String key, T defaultValue, String comment, ValueAdapter<T> adapter,
-    boolean serverSynced
+    String key, T defaultValue, String comment, ValueAdapter<T> adapter, boolean serverSynced
   ) implements Element {
     public Entry(String key, T defaultValue, String comment, ValueAdapter<T> adapter) {
       this(key, defaultValue, comment, adapter, true);

@@ -21,8 +21,7 @@ public final class KhazKeybindFabric {
   private static final Map<Identifier, KeyMapping.Category> CATEGORIES = new LinkedHashMap<>();
   private static boolean clientTickRegistered;
 
-  private KhazKeybindFabric() {
-  }
+  private KhazKeybindFabric() {}
 
   /**
    * Create Minecraft key mappings for all descriptors registered in {@link KhazClientKeybinds}.

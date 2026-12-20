@@ -77,8 +77,7 @@ final class KhazConfigControls {
   }
 
   private record CycleControl<T>(
-    CycleButton<T> widget, Supplier<T> defaultValue,
-    Consumer<T> saver
+    CycleButton<T> widget, Supplier<T> defaultValue, Consumer<T> saver
   ) implements KhazConfigControl {
     @Override
     public boolean isValid() {

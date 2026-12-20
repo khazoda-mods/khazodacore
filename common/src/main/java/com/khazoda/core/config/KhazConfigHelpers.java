@@ -158,8 +158,7 @@ final class KhazConfigHelpers {
   }
 
   private record FunctionalValueAdapter<T>(
-    Function<String, Optional<T>> parser,
-    Function<T, String> formatter
+    Function<String, Optional<T>> parser, Function<T, String> formatter
   ) implements ValueAdapter<T> {
     @Override
     public Optional<T> parse(String raw) {
