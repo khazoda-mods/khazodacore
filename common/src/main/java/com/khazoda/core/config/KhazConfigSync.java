@@ -16,7 +16,10 @@ public final class KhazConfigSync {
   private KhazConfigSync(Identifier payloadId) {
     this.payloadId = Objects.requireNonNull(payloadId, "payloadId");
     this.type = new CustomPacketPayload.Type<>(this.payloadId);
-    this.codec = CustomPacketPayload.codec(ServerConfigSyncPayload::write, buffer -> ServerConfigSyncPayload.read(this, buffer));
+    this.codec = CustomPacketPayload.codec(
+      ServerConfigSyncPayload::write,
+      buffer -> ServerConfigSyncPayload.read(this, buffer)
+    );
   }
 
   public static KhazConfigSync create(Identifier payloadId) {

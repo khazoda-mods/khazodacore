@@ -43,6 +43,10 @@ ij_java_method_call_chain_wrap = on_every_item
 ij_java_align_multiline_chained_methods = false
 ij_java_wrap_first_method_in_call_chain = false
 
+# keep registration helpers compact
+[KhazReg.java]
+ij_java_call_parameters_wrap = off
+
 # preserve .gradle formatting
 [*.{gradle,groovy}]
 ij_formatter_enabled = false

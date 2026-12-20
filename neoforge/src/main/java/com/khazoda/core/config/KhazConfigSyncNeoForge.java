@@ -55,18 +55,23 @@ public final class KhazConfigSyncNeoForge {
   }
 
   private static void onRegisterPayloadHandlers(RegisterPayloadHandlersEvent event, KhazConfigSync sync) {
-    event.registrar("1").playToClient(sync.type(), sync.codec(), (payload, context) -> {
-      SyncRegistration registration = SYNC_REGISTRATIONS.get(sync.payloadId());
-      if (registration != null) {
-        registration.config().applyServerSyncedValues(payload.serverValues());
+    event.registrar("1").playToClient(
+      sync.type(), sync.codec(), (payload, context) -> {
+        SyncRegistration registration = SYNC_REGISTRATIONS.get(sync.payloadId());
+        if (registration != null) {
+          registration.config().applyServerSyncedValues(payload.serverValues());
+        }
       }
-    });
+    );
   }
 
   private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
     if (event.getEntity() instanceof ServerPlayer player) {
       for (SyncRegistration registration : SYNC_REGISTRATIONS.values()) {
-        PacketDistributor.sendToPlayer(player, registration.sync().payload(registration.config().createServerSyncSnapshot()));
+        PacketDistributor.sendToPlayer(
+          player,
+          registration.sync().payload(registration.config().createServerSyncSnapshot())
+        );
       }
     }
   }

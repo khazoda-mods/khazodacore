@@ -18,7 +18,10 @@ final class KhazConfigText {
 
   static @Nullable Component tooltip(KhazConfig config, KhazConfig.Entry<?> entry) {
     String key = labelKey(config, entry) + ".tooltip";
-    return entry.comment().isBlank() && !I18n.exists(key) ? null : Component.translatableWithFallback(key, entry.comment());
+    return entry.comment().isBlank() && !I18n.exists(key) ? null : Component.translatableWithFallback(
+      key,
+      entry.comment()
+    );
   }
 
   static @Nullable Component tooltip(KhazConfig config, KhazConfig.Entry<?> entry, boolean editable) {
