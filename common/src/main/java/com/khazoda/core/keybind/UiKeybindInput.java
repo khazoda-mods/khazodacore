@@ -5,14 +5,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.IntPredicate;
 
 final class UiKeybindInput {
-  private UiKeybindInput() {
-  }
+  private UiKeybindInput() {}
 
-  static boolean isBoundInputHeld(
-      InputConstants.Key key,
-      IntPredicate keyDown,
-      IntPredicate mouseDown
-  ) {
+  static boolean isBoundInputHeld(InputConstants.Key key, IntPredicate keyDown, IntPredicate mouseDown) {
     if (key == InputConstants.UNKNOWN) {
       return false;
     }
