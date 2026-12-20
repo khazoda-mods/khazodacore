@@ -154,7 +154,10 @@ public final class KhazConfig {
   public synchronized <T> T get(Entry<T> entry) {
     requireKnownEntry(entry);
     load();
-    @SuppressWarnings("unchecked") T value = (T) serverSyncedValues.getOrDefault(entry, values.getOrDefault(entry, entry.defaultValue()));
+    @SuppressWarnings("unchecked") T value = (T) serverSyncedValues.getOrDefault(
+      entry,
+      values.getOrDefault(entry, entry.defaultValue())
+    );
     return value;
   }
 
@@ -181,7 +184,10 @@ public final class KhazConfig {
     Map<String, String> snapshot = new LinkedHashMap<>();
     for (Entry<?> entry : entries) {
       if (entry.serverSynced()) {
-        snapshot.put(entry.key(), KhazConfigHelpers.formatValue(entry, values.getOrDefault(entry, entry.defaultValue())));
+        snapshot.put(
+          entry.key(),
+          KhazConfigHelpers.formatValue(entry, values.getOrDefault(entry, entry.defaultValue()))
+        );
       }
     }
     return snapshot;
@@ -223,9 +229,9 @@ public final class KhazConfig {
             appendComment(builder, entry.comment());
           }
           builder.append(entry.key())
-              .append('=')
-              .append(KhazConfigHelpers.formatValue(entry, values.getOrDefault(entry, entry.defaultValue())))
-              .append('\n');
+            .append('=')
+            .append(KhazConfigHelpers.formatValue(entry, values.getOrDefault(entry, entry.defaultValue())))
+            .append('\n');
         }
         case Comment(String text) -> appendComment(builder, text);
         case Section(String title, _) -> appendComment(builder, "--- " + title + " ---");
@@ -296,8 +302,9 @@ public final class KhazConfig {
     }
   }
 
-  public record Entry<T>(String key, T defaultValue, String comment, ValueAdapter<T> adapter,
-                         boolean serverSynced) implements Element {
+  public record Entry<T>(
+    String key, T defaultValue, String comment, ValueAdapter<T> adapter, boolean serverSynced
+  ) implements Element {
     public Entry(String key, T defaultValue, String comment, ValueAdapter<T> adapter) {
       this(key, defaultValue, comment, adapter, true);
     }

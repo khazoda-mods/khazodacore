@@ -11,11 +11,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-public record ServerConfigSyncPayload(KhazConfigSync sync, Map<String, String> serverValues) implements CustomPacketPayload {
-  private static final StreamCodec<ByteBuf, Map<String, String>> VALUES_CODEC =
-      ByteBufCodecs.map(LinkedHashMap::new,
-          ByteBufCodecs.STRING_UTF8, //keys
-          ByteBufCodecs.STRING_UTF8); //values
+public record ServerConfigSyncPayload(
+  KhazConfigSync sync, Map<String, String> serverValues
+) implements CustomPacketPayload {
+  // key value pair
+  private static final StreamCodec<ByteBuf, Map<String, String>> VALUES_CODEC = ByteBufCodecs.map(
+    LinkedHashMap::new,
+    ByteBufCodecs.STRING_UTF8,
+    ByteBufCodecs.STRING_UTF8
+  );
 
   public ServerConfigSyncPayload {
     Objects.requireNonNull(sync, "sync");

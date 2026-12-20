@@ -31,12 +31,24 @@ public final class KhazConfigScreen extends Screen {
 
   @Override
   protected void init() {
-    entries = new KhazConfigList(Minecraft.getInstance(), width, height - 64, 32, ROW_HEIGHT, config, this::updateDoneButton);
+    entries = new KhazConfigList(
+      Minecraft.getInstance(),
+      width,
+      height - 64,
+      32,
+      ROW_HEIGHT,
+      config,
+      this::updateDoneButton
+    );
     addRenderableWidget(entries);
 
-    doneButton = Button.builder(CommonComponents.GUI_DONE, button -> saveAndClose()).bounds(width / 2 - BUTTON_WIDTH - 4, height - 27, BUTTON_WIDTH, 20).build();
+    doneButton = Button.builder(CommonComponents.GUI_DONE, button -> saveAndClose())
+      .bounds(width / 2 - BUTTON_WIDTH - 4, height - 27, BUTTON_WIDTH, 20)
+      .build();
     addRenderableWidget(doneButton);
-    addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> closeToParent()).bounds(width / 2 + 4, height - 27, BUTTON_WIDTH, 20).build());
+    addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> closeToParent())
+      .bounds(width / 2 + 4, height - 27, BUTTON_WIDTH, 20)
+      .build());
     updateDoneButton();
   }
 

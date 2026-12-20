@@ -80,18 +80,18 @@ public final class KhazKeybindNeoForge {
 
   private static KeyMapping createKeyMapping(KhazKeybind keybind, KeyMapping.Category category) {
     return new KeyMapping(
-        keybind.translationKey(),
-        keybind.defaultKey().getType(),
-        keybind.defaultKey().getValue(),
-        category
+      keybind.translationKey(),
+      keybind.defaultKey().getType(),
+      keybind.defaultKey().getValue(),
+      category
     );
   }
 
   private static BooleanSupplier boundInputHeldInUiSupplier(KeyMapping keyMapping) {
     return () -> keyModifierActive(keyMapping) && UiKeybindInput.isBoundInputHeld(
-        keyMapping.getKey(),
-        InputConstants::isKeyDown,
-        mouseButton -> (SDLMouse.SDL_GetMouseState(null, null) & (1 << (mouseButton - 1))) != 0
+      keyMapping.getKey(),
+      InputConstants::isKeyDown,
+      mouseButton -> (SDLMouse.SDL_GetMouseState(null, null) & (1 << (mouseButton - 1))) != 0
     );
   }
 

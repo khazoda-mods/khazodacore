@@ -12,8 +12,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 @EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
 public final class KhazConfigScreensNeoForge {
-  private KhazConfigScreensNeoForge() {
-  }
+  private KhazConfigScreensNeoForge() {}
 
   @SubscribeEvent
   private static void onClientSetup(FMLClientSetupEvent event) {
@@ -21,11 +20,12 @@ public final class KhazConfigScreensNeoForge {
   }
 
   private static void register(KhazConfig config) {
-    ModList.get().getModContainerById(config.modId())
-        .filter(container -> container.getCustomExtension(IConfigScreenFactory.class).isEmpty())
-        .ifPresent(container -> container.registerExtensionPoint(
-            IConfigScreenFactory.class,
-            (modContainer, parent) -> KhazConfigScreen.create(parent, config)
-        ));
+    ModList.get()
+      .getModContainerById(config.modId())
+      .filter(container -> container.getCustomExtension(IConfigScreenFactory.class).isEmpty())
+      .ifPresent(container -> container.registerExtensionPoint(
+        IConfigScreenFactory.class,
+        (modContainer, parent) -> KhazConfigScreen.create(parent, config)
+      ));
   }
 }
