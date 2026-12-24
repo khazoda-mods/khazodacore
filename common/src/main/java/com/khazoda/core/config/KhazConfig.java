@@ -1,7 +1,7 @@
 package com.khazoda.core.config;
 
 import com.khazoda.core.config.screen.KhazConfigScreens;
-import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,17 +61,17 @@ public final class KhazConfig {
   }
 
   /**
-   * adds a section heading to the config screen and generated config file.
+   * use {@link #section(String, Component)} with a translatable component usually
    */
   public static Section section(String title) {
     return new Section(title);
   }
 
   /**
-   * adds a section heading with a custom text style in the config screen.
+   * uses {@code fileTitle} in the config file and {@code displayTitle} on screen.
    */
-  public static Section section(String title, Style style) {
-    return new Section(title, style);
+  public static Section section(String fileTitle, Component displayTitle) {
+    return new Section(fileTitle, displayTitle);
   }
 
   public static Entry<Boolean> bool(String key, boolean defaultValue, String comment) {
@@ -234,7 +234,7 @@ public final class KhazConfig {
             .append('\n');
         }
         case Comment(String text) -> appendComment(builder, text);
-        case Section(String title, _) -> appendComment(builder, "--- " + title + " ---");
+        case Section section -> appendComment(builder, "--- " + section.fileTitle() + " ---");
       }
     }
     return builder.toString();
@@ -288,17 +288,17 @@ public final class KhazConfig {
     }
   }
 
-  public record Section(String title, Style style) implements Element {
-    public Section(String title) {
-      this(title, Style.EMPTY.withBold(true));
+  public record Section(String fileTitle, Component displayTitle) implements Element {
+    public Section(String fileTitle) {
+      this(fileTitle, Component.literal(KhazConfigHelpers.requireNonBlank(fileTitle, "section title")));
     }
 
     public Section {
-      title = KhazConfigHelpers.requireNonBlank(title, "section title");
-      if (title.matches("(?s).*\\R.*")) {
+      fileTitle = KhazConfigHelpers.requireNonBlank(fileTitle, "section title");
+      if (fileTitle.matches("(?s).*\\R.*")) {
         throw new IllegalArgumentException("Section title must be a single line");
       }
-      Objects.requireNonNull(style, "style");
+      Objects.requireNonNull(displayTitle, "displayTitle");
     }
   }
 
