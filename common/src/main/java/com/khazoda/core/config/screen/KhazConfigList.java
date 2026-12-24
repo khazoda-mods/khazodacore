@@ -7,7 +7,6 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 
 import java.util.List;
 
@@ -19,8 +18,8 @@ final class KhazConfigList extends ContainerObjectSelectionList<KhazConfigList.R
     for (KhazConfig.Element element : config.elements()) {
       if (element instanceof KhazConfig.Entry<?> entry) {
         addEntry(new KhazConfigRow(config, entry, validityChanged));
-      } else if (element instanceof KhazConfig.Section(String title, Style style)) {
-        addEntry(new SectionRow(title, style));
+      } else if (element instanceof KhazConfig.Section section) {
+        addEntry(new SectionRow(section.displayTitle()));
       }
     }
   }
@@ -57,8 +56,8 @@ final class KhazConfigList extends ContainerObjectSelectionList<KhazConfigList.R
   private static final class SectionRow extends Row {
     private final Component title;
 
-    private SectionRow(String title, Style style) {
-      this.title = Component.literal(title).setStyle(style);
+    private SectionRow(Component title) {
+      this.title = title;
     }
 
     @Override
