@@ -2,6 +2,7 @@ package com.khazoda.core.config;
 
 import com.khazoda.core.config.screen.KhazConfigScreens;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -72,6 +73,13 @@ public final class KhazConfig {
    */
   public static Section section(String fileTitle, Component displayTitle) {
     return new Section(fileTitle, displayTitle);
+  }
+
+  /**
+   * overload for passing style and translation key directly
+   */
+  public static Section section(String fileTitle, String translationKey, Style style) {
+    return section(fileTitle, Component.translatableWithFallback(translationKey, fileTitle).withStyle(style));
   }
 
   public static Entry<Boolean> bool(String key, boolean defaultValue, String comment) {
